@@ -1,8 +1,18 @@
 import sqlite3
+import os
 from datetime import date, timedelta
 from werkzeug.security import generate_password_hash
 
-conn = sqlite3.connect("hostel.db")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATABASE = os.path.join(BASE_DIR, "hostel.db")
+SCHEMA = os.path.join(BASE_DIR, "schema.sql")
+
+print("Database location:", DATABASE)
+
+conn = sqlite3.connect(DATABASE)
+
+with open(SCHEMA, "r") as f:
+    conn.executescript(f.read())
 
 with open("schema.sql") as f:
     conn.executescript(f.read())
