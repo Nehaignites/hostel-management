@@ -1,11 +1,9 @@
 import sqlite3
-import os
 from flask import Flask
 
 app = Flask(__name__)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "hostel.db")
+DATABASE = "hostel.db"
 
 
 def get_db():
