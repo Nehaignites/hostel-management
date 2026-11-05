@@ -1,27 +1,18 @@
 import sqlite3
-import os
 from datetime import date, timedelta
 from werkzeug.security import generate_password_hash
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DATABASE = os.path.join(BASE_DIR, "hostel.db")
-SCHEMA = os.path.join(BASE_DIR, "schema.sql")
-
-print("Database location:", DATABASE)
-
-conn = sqlite3.connect(DATABASE)
-
-with open(SCHEMA, "r") as f:
-    conn.executescript(f.read())
+conn = sqlite3.connect("hostel.db")
 
 with open("schema.sql") as f:
     conn.executescript(f.read())
+
 users = [
-    ("Warden Rao", "warden@hostel.com", "warden123", "warden", None),
-    ("Anita", "anita@hostel.com", "pass123", "hosteler", "101"),
-    ("Divya", "divya@hostel.com", "pass123", "hosteler", "102"),
-    ("Meera", "meera@hostel.com", "pass123", "hosteler", "103"),
-    ("Sneha", "sneha@hostel.com", "pass123", "hosteler", "104"),
+    ("Warden ", "warden@hostel.com", "warden123", "warden", None),
+    ("Neha", "Neha@hostel.com", "pass123", "hosteler", "101"),
+    ("Annmary", "Annmary@hostel.com", "pass123", "hosteler", "102"),
+    ("Revathi", "Revathi@hostel.com", "pass123", "hosteler", "103"),
+    ("Anna", "Anna@hostel.com", "pass123", "hosteler", "104"),
 ]
 
 for name, email, password, role, room in users:
@@ -40,7 +31,7 @@ conn.execute(
 meals = [
     ("breakfast", "Idli, sambar, chutney"),
     ("lunch", "Rice, sambar, thoran, pickle"),
-    ("snacks", "Tea and banana fry"),
+    ("snacks", "Tea and banana fritters"),
     ("dinner", "Chapati and vegetable curry"),
 ]
 
