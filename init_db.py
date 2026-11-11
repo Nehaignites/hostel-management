@@ -8,11 +8,11 @@ with open("schema.sql") as f:
     conn.executescript(f.read())
 
 users = [
-    ("Warden ", "warden@hostel.com", "warden123", "warden", None),
-    ("Neha", "Neha@hostel.com", "pass123", "hosteler", "101"),
-    ("Annmary", "Annmary@hostel.com", "pass123", "hosteler", "102"),
-    ("Revathi", "Revathi@hostel.com", "pass123", "hosteler", "103"),
-    ("Anna", "Anna@hostel.com", "pass123", "hosteler", "104"),
+    ("Warden Rao", "warden@hostel.com", "warden123", "warden", None),
+    ("Neha", "neha@hostel.com", "pass123", "hosteler", "101"),
+    ("Annmary", "annmary@hostel.com", "pass123", "hosteler", "102"),
+    ("Revathi", "revathi@hostel.com", "pass123", "hosteler", "103"),
+    ("Anna", "anna@hostel.com", "pass123", "hosteler", "104"),
 ]
 
 for name, email, password, role, room in users:
