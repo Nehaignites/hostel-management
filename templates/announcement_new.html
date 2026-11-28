@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}New announcement{% endblock %}
+{% block content %}
+<h2 class='mb-3'>New announcement</h2>
+<form method='post'>
+    <div class='mb-3'>
+      <label class='form-label'>Title</label>
+      <input type='text' name='title' class='form-control' maxlength='100' required>
+    </div>
+    <div class='mb-3'>
+      <label class='form-label'>Message</label>
+      <textarea name='body' class='form-control' rows='5' required></textarea>
+    </div>
+    <button class='btn btn-primary'>Post</button>
+    <a class='btn btn-link' href='{{ url_for('announcements') }}'>Cancel</a>
+</form>
+{% endblock %}
