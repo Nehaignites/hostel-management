@@ -1,13 +1,81 @@
-{% extends 'base.html' %}
 
+
+{% extends 'base.html' %}
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
+<div class="mb-4">
+    <h2>Hostel Dashboard</h2>
+    <p class="text-muted">Welcome to your hostel management portal.</p>
+</div>
 
-<h2>Welcome, {{ session['name'] }}</h2>
+<div class="row">
 
-<p class="text-muted">
-    Menu, cleaning and announcements will appear here.
-</p>
+    <!-- Today's Menu -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Today's Menu</h5>
+            </div>
+            <div class="card-body">
+                {% if today_menu %}
+                    {% for meal, items in today_menu.items() %}
+                        <p><strong>{{ meal|capitalize }}:</strong> {{ items }}</p>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-muted">Today's menu hasn't been updated.</p>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('menu') }}" class="btn btn-sm btn-primary">
+                    View Menu
+                </a>
+            </div>
+        </div>
+    </div>
 
+    <!-- Next Cleaning -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Next Cleaning</h5>
+            </div>
+            <div class="card-body">
+                {% if next_cleaning %}
+                    <p><strong>Date:</strong> {{ next_cleaning.date }}</p>
+                    <p><strong>Area:</strong> {{ next_cleaning.area }}</p>
+                    <p><strong>Notes:</strong> {{ next_cleaning.notes or 'No notes' }}</p>
+                {% else %}
+                    <p class="text-muted">No upcoming cleaning schedule.</p>
+                {% endif %}
+            </div>
+            <div class="card-footer">
+                <a href="{{ url_for('cleaning') }}" class="btn btn-sm btn-primary">
+                    View Schedule
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Announcement -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Latest Announcement</h5>
+            </div>
+            <div class="card-body">
+                {% if latest_announcement %}
+                    <h6>{{ latest_announcement.title }}</h6>
+                    <p>{{ latest_announcement.message }}</p>
+                    <small class="text-muted">
+                        {{ latest_announcement.created_at }}
+                    </small>
+                {% else %}
+                    <p class="text-muted">No announcements available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
 {% endblock %}
