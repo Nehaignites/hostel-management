@@ -50,6 +50,27 @@
                             </a>
                         </li>
 
+                        <!-- Complaints: All Users -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('complaints') }}">
+                                Complaints
+                            </a>
+                        </li>
+
+                        <!-- Menu: All Users -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('menu') }}">
+                                Menu
+                            </a>
+                        </li>
+
+                        <!-- Cleaning Schedule: All Users -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('cleaning') }}">
+                                Cleaning
+                            </a>
+                        </li>
+
                         {% if session['role'] == 'warden' %}
 
                             <!-- Warden Only -->
@@ -62,7 +83,9 @@
                         {% else %}
 
                             <!-- Hosteler Only -->
-                            <!-- Future hosteler links will be added here -->
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('optouts') }}">Opt-outs</a>
+                            </li>
 
                         {% endif %}
 

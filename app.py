@@ -1,4 +1,5 @@
 import os
+import calendar
 import sqlite3
 from datetime import date, datetime, timedelta
 from functools import wraps
@@ -13,6 +14,8 @@ app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATABASE = os.path.join(BASE_DIR, 'hostel.db')
 MEALS = ['breakfast', 'lunch', 'snacks', 'dinner']
+OPTOUT_NOTICE_DAYS = 1
+STATUSES = ['Open', 'In Progress', 'Resolved']
 
 
 def get_db():
@@ -37,6 +40,8 @@ def execute_db(sql, args=()):
     conn.execute(sql, args)
     conn.commit()
     conn.close()
+
+
 def valid_date(value):
     try:
         return date.fromisoformat(value).isoformat() == value
@@ -52,7 +57,6 @@ def valid_month(value):
 
 def now_str():
     return datetime.now().strftime('%Y-%m-%d %H:%M')
-
 def login_required(role=None):
     def decorator(f):
         @wraps(f)
@@ -68,6 +72,111 @@ def login_required(role=None):
             return f(*args, **kwargs)
         return wrapper
     return decorator
+
+def calculate_fee(user_id, month):
+    year, mon = int(month[:4]), int(month[5:7])
+    days = calendar.monthrange(year, mon)[1]
+
+    start = month + '-01'
+    end = month + '-' + str(days).zfill(2)
+
+    settings = query_db(
+        'SELECT * FROM settings WHERE id = 1',
+        one=True
+    )
+
+    skipped = query_db(
+        '''SELECT COUNT(*) AS n FROM mealoptouts
+           WHERE user_id = ? AND optout_date BETWEEN ? AND ?''',
+        (user_id, start, end),
+        one=True
+    )['n']
+
+    total_meals = days * len(MEALS)
+    eaten = total_meals - skipped
+
+    amount = eaten * settings['per_meal_rate'] + settings['fixed_charge']
+
+    return {
+        'month': month,
+        'total_meals': total_meals,
+        'skipped': skipped,
+        'eaten': eaten,
+        'rate': settings['per_meal_rate'],
+        'fixed': settings['fixed_charge'],
+        'amount': amount
+    }
+@app.route('/optouts', methods=['GET', 'POST'])
+@login_required('hosteler')
+def optouts():
+    user_id = session['user_id']
+    earliest = (date.today() +
+                timedelta(days=OPTOUT_NOTICE_DAYS)).isoformat()
+
+    if request.method == 'POST':
+        optout_date = request.form['optout_date']
+        chosen = [m for m in MEALS if request.form.get(m)]
+
+        if not valid_date(optout_date) or optout_date < earliest:
+            flash('Pick a valid date on or after ' + earliest + '.', 'danger')
+        elif not chosen:
+            flash('Tick at least one meal.', 'danger')
+        else:
+            for meal in chosen:
+                execute_db(
+                    '''INSERT OR IGNORE INTO mealoptouts
+                       (user_id, optout_date, meal)
+                       VALUES (?, ?, ?)''',
+                    (user_id, optout_date, meal)
+                )
+            flash('Opt-out saved.', 'success')
+
+        return redirect(url_for('optouts'))
+
+    month = date.today().strftime('%Y-%m')
+
+    upcoming = query_db(
+        '''SELECT * FROM mealoptouts
+           WHERE user_id = ? AND optout_date >= ?
+           ORDER BY optout_date, id''',
+        (user_id, date.today().isoformat())
+    )
+
+    fee = calculate_fee(user_id, month)
+
+    return render_template(
+        'optouts.html',
+        meals=MEALS,
+        earliest=earliest,
+        upcoming=upcoming,
+        fee=fee,
+        month=month
+    )
+@app.route('/optouts/<int:optout_id>/delete', methods=['POST'])
+@login_required('hosteler')
+def optout_delete(optout_id):
+    earliest = (date.today() +
+                timedelta(days=OPTOUT_NOTICE_DAYS)).isoformat()
+
+    row = query_db(
+        'SELECT * FROM mealoptouts WHERE id = ? AND user_id = ?',
+        (optout_id, session['user_id']),
+        one=True
+    )
+
+    if row is None:
+        flash('Opt-out not found.', 'danger')
+    elif row['optout_date'] < earliest:
+        flash('It is too late to cancel that opt-out.', 'danger')
+    else:
+        execute_db(
+            'DELETE FROM mealoptouts WHERE id = ?',
+            (optout_id,)
+        )
+        flash('Opt-out cancelled.', 'success')
+
+    return redirect(url_for('optouts'))
+
 # ---------- routes ----------
 
 @app.route('/')
@@ -108,7 +217,41 @@ def logout():
 @app.route('/dashboard')
 @login_required()
 def dashboard():
-    return render_template('dashboard.html')
+
+    today = date.today().isoformat()
+
+    menu_rows = query_db(
+        'SELECT meal, items FROM menu WHERE menu_date = ?',
+        (today,)
+    )
+
+    by_meal = {r['meal']: r['items'] for r in menu_rows}
+
+    next_clean = query_db(
+        '''SELECT * FROM cleaning
+           WHERE clean_date >= ?
+           ORDER BY clean_date
+           LIMIT 1''',
+        (today,),
+        one=True
+    )
+
+    latest = query_db(
+        '''SELECT title, body, created_at
+           FROM announcements
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1''',
+        one=True
+    )
+
+    return render_template(
+        'dashboard.html',
+        today=today,
+        by_meal=by_meal,
+        meals=MEALS,
+        next_clean=next_clean,
+        latest=latest
+    )
 @app.route('/announcements')
 @login_required()
 def announcements():
@@ -181,5 +324,168 @@ def hostelers():
     )
 
     return render_template('hostelers.html', people=people)
+@app.route('/complaints')
+@login_required()
+def complaints():
+
+    if session['role'] == 'warden':
+
+        rows = query_db('''
+            SELECT c.*, u.name, u.room_no
+            FROM complaints c
+            JOIN users u ON c.user_id = u.id
+            ORDER BY CASE c.status
+                WHEN 'Resolved' THEN 1
+                ELSE 0
+            END,
+            c.created_at DESC
+        ''')
+
+    else:
+
+        rows = query_db(
+            'SELECT * FROM complaints WHERE user_id = ? ORDER BY created_at DESC',
+            (session['user_id'],)
+        )
+
+    return render_template(
+        'complaints.html',
+        complaints=rows,
+        statuses=STATUSES
+    )
+@app.route('/complaints/new', methods=['GET', 'POST'])
+@login_required('hosteler')
+def complaint_new():
+
+    if request.method == 'POST':
+
+        title = request.form['title'].strip()
+        description = request.form['description'].strip()
+
+        if not title or not description:
+            flash('Please fill in both fields.', 'danger')
+
+        else:
+            execute_db(
+                '''INSERT INTO complaints
+                   (user_id, title, description, created_at)
+                   VALUES (?, ?, ?, ?)''',
+                (session['user_id'], title, description, now_str())
+            )
+
+            flash('Complaint logged. The warden will update its status.', 'success')
+            return redirect(url_for('complaints'))
+
+    return render_template('complaint_new.html')
+@app.route('/complaints/<int:complaint_id>/status', methods=['POST'])
+@login_required('warden')
+def complaint_status(complaint_id):
+
+    status = request.form['status']
+
+    if status not in STATUSES:
+        flash('Invalid status.', 'danger')
+
+    else:
+        execute_db(
+            'UPDATE complaints SET status = ? WHERE id = ?',
+            (status, complaint_id)
+        )
+
+        flash('Status updated.', 'success')
+
+    return redirect(url_for('complaints'))
+@app.route('/menu')
+@login_required()
+def menu():
+
+    chosen = request.args.get('date', '')
+
+    if not valid_date(chosen):
+        chosen = date.today().isoformat()
+
+    rows = query_db(
+        'SELECT meal, items FROM menu WHERE menu_date = ?',
+        (chosen,)
+    )
+
+    by_meal = {r['meal']: r['items'] for r in rows}
+
+    return render_template(
+        'menu.html',
+        chosen=chosen,
+        by_meal=by_meal,
+        meals=MEALS
+    )
+@app.route('/menu/edit', methods=['GET', 'POST'])
+@login_required('warden')
+def menu_edit():
+
+    if request.method == 'POST':
+
+        menu_date = request.form['menu_date']
+        meal = request.form['meal']
+        items = request.form['items'].strip()
+
+        if not valid_date(menu_date) or meal not in MEALS or not items:
+            flash('Enter a valid date, meal and items.', 'danger')
+
+        else:
+            execute_db('''
+                INSERT INTO menu (menu_date, meal, items)
+                VALUES (?, ?, ?)
+                ON CONFLICT (menu_date, meal)
+                DO UPDATE SET items = excluded.items
+            ''', (menu_date, meal, items))
+
+            flash('Menu saved.', 'success')
+
+        return redirect(url_for('menu', date=menu_date))
+
+    return render_template(
+        'menu_edit.html',
+        meals=MEALS,
+        today=date.today().isoformat()
+    )
+@app.route('/cleaning')
+@login_required()
+def cleaning():
+
+    upcoming = query_db(
+        '''SELECT * FROM cleaning
+           WHERE clean_date >= ?
+           ORDER BY clean_date
+           LIMIT 14''',
+        (date.today().isoformat(),)
+    )
+
+    return render_template('cleaning.html', upcoming=upcoming)
+@app.route('/cleaning/edit', methods=['GET', 'POST'])
+@login_required('warden')
+def cleaning_edit():
+
+    if request.method == 'POST':
+
+        clean_date = request.form['clean_date']
+        area = request.form['area'].strip()
+        notes = request.form['notes'].strip()
+
+        if not valid_date(clean_date) or not area:
+            flash('Enter a valid date and area.', 'danger')
+
+        else:
+            execute_db(
+                'INSERT INTO cleaning (clean_date, area, notes) VALUES (?, ?, ?)',
+                (clean_date, area, notes)
+            )
+
+            flash('Cleaning slot added.', 'success')
+
+        return redirect(url_for('cleaning'))
+
+    return render_template(
+        'cleaning_edit.html',
+        today=date.today().isoformat()
+    )
 if __name__ == "__main__":
     app.run(debug=True)
