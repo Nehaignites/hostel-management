@@ -1,0 +1,72 @@
+
+
+{% extends 'base.html' %}
+
+{% block title %}Daily Menu{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Daily Hostel Menu</h2>
+
+    {% if session['role'] == 'warden' %}
+        <a href="{{ url_for('menu_edit') }}"
+           class="btn btn-primary">
+            Edit Menu
+        </a>
+    {% endif %}
+</div>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+
+        <form method="GET" action="{{ url_for('menu') }}"
+              class="d-flex gap-2 align-items-end">
+
+            <div>
+                <label class="form-label">Select Date</label>
+                <input type="date"
+                       name="date"
+                       class="form-control"
+                       value="{{ chosen }}"
+                       required>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+                Show
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+<div class="row">
+
+    {% for meal in meals %}
+
+        <div class="col-md-6 mb-3">
+
+            <div class="card shadow-sm h-100">
+
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">{{ meal|capitalize }}</h5>
+                </div>
+
+                <div class="card-body">
+
+                    <p class="mb-0">
+                        {{ by_meal.get(meal, 'Not updated yet') }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

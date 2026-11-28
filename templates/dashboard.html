@@ -4,10 +4,83 @@
 
 {% block content %}
 
-<h2>Welcome, {{ session['name'] }}</h2>
+<div class="mb-4">
+    <h2>Welcome, {{ session['name'] }}</h2>
+    <p class="text-muted">Welcome to your hostel management portal.</p>
+</div>
 
-<p class="text-muted">
-    Menu, cleaning and announcements will appear here.
-</p>
+<div class="row">
+
+    <!-- Today's Menu -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Today's Menu</h5>
+            </div>
+
+            <div class="card-body">
+                {% for meal in meals %}
+                    <p>
+                        <strong>{{ meal|capitalize }}:</strong>
+                        {{ by_meal.get(meal, 'Not set yet') }}
+                    </p>
+                {% endfor %}
+            </div>
+
+            <div class="card-footer">
+                <a href="{{ url_for('menu') }}" class="btn btn-sm btn-primary">
+                    View Menu
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Next Cleaning -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Next Cleaning</h5>
+            </div>
+
+            <div class="card-body">
+                {% if next_clean %}
+                    <p><strong>Date:</strong> {{ next_clean.clean_date }}</p>
+                    <p><strong>Area:</strong> {{ next_clean.area }}</p>
+                    <p><strong>Notes:</strong> {{ next_clean.notes or 'No notes' }}</p>
+                {% else %}
+                    <p class="text-muted">No upcoming cleaning schedule.</p>
+                {% endif %}
+            </div>
+
+            <div class="card-footer">
+                <a href="{{ url_for('cleaning') }}" class="btn btn-sm btn-primary">
+                    View Schedule
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Latest Announcement -->
+    <div class="col-md-4 mb-4">
+        <div class="card shadow-sm h-100">
+            <div class="card-header bg-dark text-white">
+                <h5 class="mb-0">Latest Announcement</h5>
+            </div>
+
+            <div class="card-body">
+                {% if latest %}
+                    <h6>{{ latest.title }}</h6>
+                    <p>{{ latest.body }}</p>
+                    <small class="text-muted">
+                        {{ latest.created_at }}
+                    </small>
+                {% else %}
+                    <p class="text-muted">No announcements available.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
 
 {% endblock %}
