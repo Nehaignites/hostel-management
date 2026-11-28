@@ -109,5 +109,77 @@ def logout():
 @login_required()
 def dashboard():
     return render_template('dashboard.html')
+@app.route('/announcements')
+@login_required()
+def announcements():
+
+    rows = query_db('''
+        SELECT a.id, a.title, a.body, a.created_at,
+               u.name AS posted_by
+        FROM announcements a
+        JOIN users u ON a.posted_by = u.id
+        ORDER BY a.created_at DESC, a.id DESC
+    ''')
+
+    return render_template('announcements.html', announcements=rows)
+@app.route('/announcements/new', methods=['GET', 'POST'])
+@login_required('warden')
+def announcement_new():
+
+    if request.method == 'POST':
+
+        title = request.form['title'].strip()
+        body = request.form['body'].strip()
+
+        if not title or not body:
+            flash('Title and message are both required.', 'danger')
+
+        else:
+            execute_db(
+                '''INSERT INTO announcements
+                   (title, body, created_at, posted_by)
+                   VALUES (?, ?, ?, ?)''',
+                (title, body, now_str(), session['user_id'])
+            )
+
+            flash('Announcement posted.', 'success')
+            return redirect(url_for('announcements'))
+
+    return render_template('announcement_new.html')
+@app.route('/warden/hostelers', methods=['GET', 'POST'])
+@login_required('warden')
+def hostelers():
+
+    if request.method == 'POST':
+
+        name = request.form['name'].strip()
+        email = request.form['email'].strip().lower()
+        room = request.form['room_no'].strip()
+        password = request.form['password']
+
+        if not name or not email or not password:
+            flash('Name, email and password are required.', 'danger')
+
+        elif len(password) < 6:
+            flash('Password must be at least 6 characters.', 'danger')
+
+        elif query_db('SELECT id FROM users WHERE email = ?', (email,), one=True):
+            flash('That email is already registered.', 'danger')
+
+        else:
+            execute_db(
+                'INSERT INTO users (name, email, password_hash, role, room_no) VALUES (?, ?, ?, ?, ?)',
+                (name, email, generate_password_hash(password), 'hosteler', room)
+            )
+
+            flash('Hosteler added.', 'success')
+            return redirect(url_for('hostelers'))
+
+    people = query_db(
+        'SELECT id, name, email, room_no FROM users WHERE role = ? ORDER BY room_no',
+        ('hosteler',)
+    )
+
+    return render_template('hostelers.html', people=people)
 if __name__ == "__main__":
     app.run(debug=True)
