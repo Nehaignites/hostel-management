@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block title %}Meal opt-outs{% endblock %}
+
+{% block content %}
+
+<h2 class="mb-3">Meal opt-outs</h2>
+
+<div class="row">
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-body">
+
+                <h5>Skip meals</h5>
+
+                <p class="text-muted">
+                    Earliest date you can opt out for: {{ earliest }}
+                </p>
+
+                <form method="post">
+
+                    <div class="mb-3">
+                        <label class="form-label">Date</label>
+                        <input type="date"
+                               name="optout_date"
+                               class="form-control"
+                               min="{{ earliest }}"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        {% for m in meals %}
+                        <div class="form-check form-check-inline">
+
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   name="{{ m }}"
+                                   id="m_{{ m }}"
+                                   value="1">
+
+                            <label class="form-check-label" for="m_{{ m }}">
+                                {{ m|capitalize }}
+                            </label>
+
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <button class="btn btn-primary">Save opt-out</button>
+
+                </form>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-body">
+
+                <h5>Fee estimate so far</h5>
+
+                {% include 'fee_breakdown.html' %}
+
+                <small class="text-muted">
+                    Updates automatically as you opt out.
+                </small>
+
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<h5>Your upcoming opt-outs</h5>
+
+<table class="table table-striped">
+
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Meal</th>
+            <th></th>
+        </tr>
+    </thead>
+
+    <tbody>
+
+        {% for o in upcoming %}
+        <tr>
+
+            <td>{{ o['optout_date'] }}</td>
+            <td>{{ o['meal']|capitalize }}</td>
+
+            <td>
+                <form method="post"
+                      action="{{ url_for('optout_delete', optout_id=o['id']) }}">
+
+                    <button class="btn btn-sm btn-outline-danger">
+                        Cancel
+                    </button>
+
+                </form>
+            </td>
+
+        </tr>
+
+        {% else %}
+        <tr>
+            <td colspan="3" class="text-muted">
+                No upcoming opt-outs.
+            </td>
+        </tr>
+        {% endfor %}
+
+    </tbody>
+
+</table>
+
+{% endblock %}

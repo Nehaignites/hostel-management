@@ -1,0 +1,26 @@
+<table class="table table-sm mb-0">
+    <tr>
+        <td>Total meals in {{ fee['month'] }}</td>
+        <td>{{ fee['total_meals'] }}</td>
+    </tr>
+    <tr>
+        <td>Meals skipped</td>
+        <td>{{ fee['skipped'] }}</td>
+    </tr>
+    <tr>
+        <td>Meals eaten</td>
+        <td>{{ fee['eaten'] }}</td>
+    </tr>
+    <tr>
+        <td>Rate per meal</td>
+        <td>{{ '%.2f'|format(fee['rate']) }}</td>
+    </tr>
+    <tr>
+        <td>Fixed charge</td>
+        <td>{{ '%.2f'|format(fee['fixed']) }}</td>
+    </tr>
+    <tr class="table-primary">
+        <th>Estimated fee</th>
+        <th>{{ '%.2f'|format(fee['amount']) }}</th>
+    </tr>
+</table>
