@@ -1,0 +1,119 @@
+{% extends 'base.html' %}
+{% block title %}Fees{% endblock %}
+{% block content %}
+
+<h2 class="mb-3">Fees</h2>
+
+<div class="row mb-4">
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Rates</h5>
+
+                <form method="post" class="row g-2">
+                    <input type="hidden" name="action" value="settings">
+
+                    <div class="col-6">
+                        <label class="form-label">Per meal</label>
+                        <input type="number" step="0.01" min="0"
+                               name="per_meal_rate"
+                               value="{{ settings['per_meal_rate'] }}"
+                               class="form-control" required>
+                    </div>
+
+                    <div class="col-6">
+                        <label class="form-label">Fixed monthly charge</label>
+                        <input type="number" step="0.01" min="0"
+                               name="fixed_charge"
+                               value="{{ settings['fixed_charge'] }}"
+                               class="form-control" required>
+                    </div>
+
+                    <div class="col-12">
+                        <button class="btn btn-primary">Save rates</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-3">
+        <div class="card">
+            <div class="card-body">
+                <h5>Generate bills</h5>
+
+                <form method="post" class="d-flex gap-2">
+                    <input type="hidden" name="action" value="generate">
+
+                    <input type="month" name="month" value="{{ month }}"
+                           class="form-control" required>
+
+                    <button class="btn btn-success">Generate</button>
+                </form>
+
+                <small class="text-muted">
+                    Creates a bill for every hosteler who does not have one
+                    for that month yet.
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+<form method="get" class="d-flex gap-2 mb-3">
+    <input type="month" name="month" value="{{ month }}"
+           class="form-control w-auto">
+    <button class="btn btn-outline-primary">View month</button>
+</form>
+
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Room</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for b in bills %}
+                <tr>
+                    <td>{{ b['name'] }}</td>
+                    <td>{{ b['room_no'] }}</td>
+                    <td>{{ '%.2f'|format(b['amount']) }}</td>
+
+                    <td>
+                        {% if b['paid'] %}
+                            <span class="badge bg-success">
+                                Paid on {{ b['paid_on'] }}
+                            </span>
+                        {% else %}
+                            <span class="badge bg-danger">Unpaid</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if not b['paid'] %}
+                            <form method="post"
+                                  action="{{ url_for('fee_paid', fee_id=b['id']) }}">
+                                <button class="btn btn-sm btn-outline-success">
+                                    Mark paid
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+
+            {% else %}
+                <tr>
+                    <td colspan="5" class="text-muted">
+                        No bills for {{ month }} yet.
+                    </td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

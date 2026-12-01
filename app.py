@@ -487,5 +487,142 @@ def cleaning_edit():
         'cleaning_edit.html',
         today=date.today().isoformat()
     )
+@app.route('/warden/fees', methods=['GET', 'POST'])
+@login_required('warden')
+def fees_admin():
+    if request.method == 'POST':
+        action = request.form.get('action')
+
+        if action == 'settings':
+            try:
+                rate = float(request.form['per_meal_rate'])
+                fixed = float(request.form['fixed_charge'])
+            except ValueError:
+                flash('Enter numbers only.', 'danger')
+            else:
+                if rate < 0 or fixed < 0:
+                    flash('Amounts cannot be negative.', 'danger')
+                else:
+                    execute_db(
+                        'UPDATE settings SET per_meal_rate = ?, fixed_charge = ? WHERE id = 1',
+                        (rate, fixed)
+                    )
+                    flash('Rates updated. They apply to bills generated from now on.', 'success')
+
+        elif action == 'generate':
+            month = request.form.get('month', '')
+
+            if not valid_month(month):
+                flash('Choose a valid month.', 'danger')
+            else:
+                people = query_db(
+                    'SELECT id FROM users WHERE role = ?',
+                    ('hosteler',)
+                )
+
+                made = 0
+
+                for p in people:
+                    exists = query_db(
+                        'SELECT id FROM fees WHERE user_id = ? AND month = ?',
+                        (p['id'], month),
+                        one=True
+                    )
+
+                    if exists is None:
+                        fee = calculate_fee(p['id'], month)
+
+                        execute_db(
+                            'INSERT INTO fees (user_id, month, amount) VALUES (?, ?, ?)',
+                            (p['id'], month, fee['amount'])
+                        )
+
+                        made += 1
+
+                flash(
+                    str(made) + ' new bill(s) generated for ' + month + '.',
+                    'success'
+                )
+
+        return redirect(url_for('fees_admin'))
+    month = request.args.get('month', '')
+
+    if not valid_month(month):
+        month = date.today().strftime('%Y-%m')
+
+    settings = query_db(
+        'SELECT * FROM settings WHERE id = 1',
+        one=True
+    )
+
+    bills = query_db('''
+        SELECT f.*, u.name, u.room_no
+        FROM fees f JOIN users u ON f.user_id = u.id
+        WHERE f.month = ?
+        ORDER BY u.name
+    ''', (month,))
+
+    return render_template(
+        'fees_admin.html',
+        month=month,
+        settings=settings,
+        bills=bills
+    )
+@app.route('/warden/fees/<int:fee_id>/paid', methods=['POST'])
+@login_required('warden')
+def fee_paid(fee_id):
+    row = query_db(
+        'SELECT month FROM fees WHERE id = ?',
+        (fee_id,),
+        one=True
+    )
+
+    if row is None:
+        flash('Bill not found.', 'danger')
+        return redirect(url_for('fees_admin'))
+
+    execute_db(
+        'UPDATE fees SET paid = 1, paid_on = ? WHERE id = ?',
+        (date.today().isoformat(), fee_id)
+    )
+
+    flash('Payment recorded.', 'success')
+
+    return redirect(url_for('fees_admin', month=row['month']))
+@app.route('/warden/defaulters')
+@login_required('warden')
+def defaulters():
+    rows = query_db('''
+        SELECT u.name, u.email, u.room_no, f.month, f.amount
+        FROM fees f JOIN users u ON f.user_id = u.id
+        WHERE f.paid = 0
+        ORDER BY f.month, u.name
+    ''')
+
+    total = sum(r['amount'] for r in rows)
+
+    return render_template(
+        'defaulters.html',
+        rows=rows,
+        total=total
+    )
+@app.route('/my-fees')
+@login_required('hosteler')
+def my_fees():
+    bills = query_db(
+        'SELECT * FROM fees WHERE user_id = ? ORDER BY month DESC',
+        (session['user_id'],)
+    )
+
+    fee = calculate_fee(
+        session['user_id'],
+        date.today().strftime('%Y-%m')
+    )
+
+    return render_template(
+        'my_fees.html',
+        bills=bills,
+        fee=fee
+    )
 if __name__ == "__main__":
     app.run(debug=True)

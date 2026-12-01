@@ -20,7 +20,7 @@
         <div class="container">
 
             <a class="navbar-brand" href="{{ url_for('home') }}">
-                Hostel Manager
+                HOMIGO
             </a>
 
             {% if session['user_id'] %}
@@ -80,11 +80,31 @@
                                 </a>
                             </li>
 
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('fees_admin') }}">
+                                    Fees
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('defaulters') }}">
+                                    Defaulters
+                                </a>
+                            </li>
+
                         {% else %}
 
                             <!-- Hosteler Only -->
                             <li class="nav-item">
-                                <a class="nav-link" href="{{ url_for('optouts') }}">Opt-outs</a>
+                                <a class="nav-link" href="{{ url_for('optouts') }}">
+                                    Opt-outs
+                                </a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('my_fees') }}">
+                                    My Fees
+                                </a>
                             </li>
 
                         {% endif %}
